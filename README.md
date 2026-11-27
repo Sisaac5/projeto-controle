@@ -1,1 +1,131 @@
-# projeto-controle
+# Controle de Altitude do Parrot Minidrone
+
+Projeto acadêmico desenvolvido para a avaliação da 3ª unidade da disciplina de **Sistemas e Controle de Automação**, do Centro de Informática da Universidade Federal da Paraíba (UFPB).
+
+**Professor:** Augusto de Holanda B. M. Tavares  
+**Plataforma:** MATLAB e Simulink — Parrot Minidrone Competition  
+**Veículo considerado:** Parrot Mambo  
+**Status:** Em desenvolvimento
+
+## Sobre o projeto
+
+O projeto tem como objetivo desenvolver e validar um controlador de altitude para o Parrot Mambo utilizando o método do Lugar Geométrico das Raízes (LGR). A planta de referência é o modelo não linear da fuselagem disponibilizado pela MathWorks no Simulink Support Package for Parrot Minidrones.
+
+O trabalho parte da modelagem da dinâmica vertical do drone nas proximidades da condição de voo pairado (*hover*), em que o empuxo vertical total equilibra o peso do veículo. A partir da identificação dos parâmetros físicos e temporais da planta, busca-se obter um modelo aproximado, compará-lo com o modelo linearizado e projetar um compensador que atenda aos requisitos de desempenho em malha fechada.
+
+Também são investigados os efeitos da dinâmica dos motores e do atraso dos sensores sobre a estabilidade e o ganho admissível do controlador.
+
+## Objetivos
+
+- Estimar e justificar os parâmetros da função de transferência aproximada da altitude.
+- Linearizar o modelo não linear do Simulink em torno do ponto de equilíbrio do voo pairado e interpretar seus polos, zeros e ganho DC.
+- Comparar graficamente os modelos aproximado e linearizado.
+- Projetar um controlador pelo LGR, justificando o posicionamento dos polos e zeros do compensador.
+- Avaliar os limites de estabilidade impostos pela defasagem do atuador e pelo atraso do sensor, incluindo o ganho máximo antes da instabilidade.
+- Validar o desempenho em malha fechada e comparar as previsões lineares com a simulação não linear.
+- Integrar todas as etapas em um único script MATLAB, com resultados gráficos e quantitativos identificáveis.
+
+## Requisitos de desempenho
+
+Conforme o enunciado, o controlador deverá atender às seguintes especificações para um **degrau unitário na referência de altitude**:
+
+| Especificação | Requisito |
+| --- | ---: |
+| Sobressinal ($M_p$) | $\leq 10\%$ |
+| Tempo de acomodação ($t_s$) | $\leq 2\,\text{s}$ |
+| Erro em regime permanente ($e_{ss}$) | $\approx 0$ |
+
+A estrutura sugerida no enunciado é um compensador de avanço de fase associado a um PI, ou um compensador de avanço-atraso. A escolha final dependerá dos resultados do projeto pelo LGR.
+
+## Modelo matemático
+
+A dinâmica vertical próxima ao hover é aproximada por um duplo integrador associado à dinâmica do atuador e ao atraso de aquisição do sensor:
+
+$$
+G_z(s) \approx \frac{K_z}{s^2(\tau_m s+1)}e^{-T_ds}
+$$
+
+Neste modelo, a entrada é a variação do empuxo coletivo comandado em relação ao equilíbrio, em newtons (N), e a saída é a variação da altitude medida pelo sonar, em metros (m), positiva para cima.
+
+### Parâmetros identificados
+
+| Parâmetro | Descrição | Valor adotado | Método de obtenção |
+| --- | --- | ---: | --- |
+| $m$ | Massa do veículo | 0,063 kg | Parâmetro do modelo Mambo |
+| $K_z$ | Ganho da planta | 15,873 kg⁻¹ | Dedução pela segunda lei de Newton |
+| $\tau_m$ | Constante de tempo do motor | 72 ms | Estimativa bibliográfica para o Crazyflie 2.1 |
+| $T_d$ | Atraso de aquisição do sonar | 5 ms | Análise estrutural e experimento no Simulink |
+
+Substituindo os parâmetros, a planta nominal obtida é:
+
+$$
+G_z(s) \approx \frac{15.873}{s^2(0.072s+1)}e^{-0.005s}
+$$
+
+O atraso puro é representado computacionalmente por uma aproximação de Padé de segunda ordem, permitindo a aplicação do método do lugar das raízes.
+
+A documentação detalhada da identificação dos parâmetros, incluindo equações, metodologia experimental, resultados e referências, está disponível em [Identificação dos parâmetros](docs/identificacao_parametros.md).
+
+## Etapas de desenvolvimento
+
+| Etapa | Descrição | Situação |
+| --- | --- | --- |
+| 1 | Modelagem matemática, identificação dos parâmetros e verificações da planta aproximada | Concluída |
+| 2 | Linearização do modelo não linear em torno do hover | Pendente de integração |
+| 3 | Análise comparativa das plantas, LGR não compensado e região de projeto | Pendente |
+| 4 | Projeto do compensador, análise de estabilidade e desempenho em malha fechada | Pendente |
+| 5 | Validação não linear e integração de todas as etapas em um único script | Pendente |
+
+Até o momento, a implementação da planta aproximada foi verificada por meio de seus polos e zeros, estabilidade em malha aberta, resposta ao degrau e comparação em frequência entre o atraso puro e a aproximação de Padé. A fidelidade da planta em relação ao modelo linearizado e ao não linear ainda precisa ser verificada.
+
+## Organização do repositório
+
+Estrutura sugerida para a integração das etapas:
+
+```text
+.
+├── README.md
+├── src/
+│   ├── etapa1_modelo.m
+│   └── ...                     # Demais etapas e script principal
+├── docs/
+│   ├── identificacao_parametros.md
+│   └── images/                 # Evidências e gráficos da identificação
+├── experiments/                # Modelos e scripts dos experimentos
+└── results/                    # Resultados gráficos e quantitativos
+```
+
+## Como executar
+
+### Pré-requisitos
+
+- MATLAB (ambiente utilizado: R2026b).
+- Simulink.
+- Control System Toolbox.
+- Simulink Control Design, para linearização e projeto de controle integrado ao Simulink.
+- Simulink Support Package for Parrot Minidrones e as dependências exigidas pelo modelo de referência, incluindo as toolboxes de processamento de sinais, visão computacional e os componentes aeroespaciais utilizados pelo exemplo.
+
+### Executar a etapa de modelagem
+
+Com o diretório do repositório aberto no MATLAB e o arquivo `etapa1_modelo.m` na pasta `src/`, execute:
+
+```matlab
+addpath('src');
+[Gz_apx, Kz, tau_m, Td] = etapa1_modelo();
+```
+
+A função retorna a planta aproximada com Padé de segunda ordem e os três parâmetros identificados. A execução da etapa de modelagem não depende de executar o modelo completo do drone.
+
+A execução única do projeto completo será disponibilizada após a integração das demais etapas.
+
+## Limitações do modelo
+
+A constante de tempo de 72 ms foi adotada com base em um estudo do Crazyflie 2.1 e não representa uma medição física do motor do Parrot Mambo. O atraso de 5 ms foi identificado no caminho de aquisição do sonar em uma simulação adaptada para o experimento, sem incluir a dinâmica do estimador de altitude ou eventuais latências do hardware real.
+
+As verificações já realizadas comprovam a consistência matemática da implementação, mas não substituem a comparação com a planta linearizada nem a validação do controlador no modelo não linear. Para essas etapas, deve-se utilizar uma cópia preservada do modelo de referência, sem as alterações temporárias do experimento de identificação do sensor.
+
+## Referências
+
+- Tavares, A. H. B. M. *Avaliação da 3ª unidade — Projeto*. Sistemas e Controle de Automação, UFPB, 4 de novembro de 2026. Enunciado da atividade.
+- MathWorks. *Parrot Minidrone Competition*, modelo do Simulink Support Package for Parrot Minidrones.
+- Eschmann, J.; Albani, D.; Loianno, G. [Data-Driven System Identification of Quadrotors Subject to Motor Delays](https://arxiv.org/html/2404.07837v2), 2024.
