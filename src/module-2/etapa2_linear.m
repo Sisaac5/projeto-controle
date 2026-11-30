@@ -19,10 +19,13 @@ function [Gz_lin] = etapa2_linear(Gz_apx)
 
     io = getlinio(mdl);   % pontos gravados no modelo
     if isempty(io)        % se nao estiverem, recria
-        io(1) = linio([mdl '/Nonlinear/AC model/Motor Forces and Torques'], ...
-            1, 'input');                                  % Motor Forces
-        io(2) = linio([mdl '/Nonlinear/6DOF (Quaternion)'], ...
-            2, 'output');                                 % X_e (posicao NED)
+        % Monta o vetor de uma vez. Indexar (io(1) = ...) falha quando
+        % getlinio devolve [] do tipo double: nao se atribui um objeto
+        % linearize.IOPoint dentro de um array de double.
+        io = [ linio([mdl '/Nonlinear/AC model/Motor Forces and Torques'], ...
+                   1, 'input'), ...                       % Motor Forces
+               linio([mdl '/Nonlinear/6DOF (Quaternion)'], ...
+                   2, 'output') ];                        % X_e (posicao NED)
     end
 
     %% 2. Ponto de equilibrio (voo pairado)
