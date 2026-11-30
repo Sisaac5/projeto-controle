@@ -193,10 +193,29 @@ function [zeta, sigma] = etapa3_planta(G)
              'estabelecem um teto para o ganho da malha ja compensada.\n']);
 
     %% 7. Figura 1 - LGR da planta nao compensada
+    % Duas vistas: a completa mostra os polos e zeros de Pade (~600 rad/s),
+    % que forcam a escala; o zoom mostra a dinamica dominante, que de outro
+    % modo ficaria comprimida num ponto sobre a origem.
     f1 = figure('Name', 'Etapa 3 - LGR da planta nao compensada');
+
+    subplot(1, 2, 1);
     rlocus(G);
     grid on;
-    title('Etapa 3 - Lugar das raizes da planta nao compensada');
+    title({'Etapa 3 - LGR da planta nao compensada', ...
+           'vista completa (inclui o Pade)'});
+    xlabel('Eixo real (1/s)');
+    ylabel('Eixo imaginario (1/s)');
+    legend('LGR de G(s)', 'Location', 'best');
+
+    subplot(1, 2, 2);
+    rlocus(G);
+    grid on;
+    p_dom = p(abs(p) < 100);                       % ignora o par de Pade
+    r_dom = max([abs(p_dom(:)); sigma]);
+    xlim([-1.6*r_dom, 0.4*r_dom]);
+    ylim([-1.2*r_dom, 1.2*r_dom]);
+    title({'Etapa 3 - LGR da planta nao compensada', ...
+           'zoom na dinamica dominante'});
     xlabel('Eixo real (1/s)');
     ylabel('Eixo imaginario (1/s)');
     legend('LGR de G(s)', 'Location', 'best');
