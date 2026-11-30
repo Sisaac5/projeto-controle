@@ -79,7 +79,3 @@ Gz_lin = etapa2_linear(Gz_apx);
 ```
 
 Não salve o modelo do Parrot depois de rodar.
-
-## Planta usada no projeto
-
-Decisão do grupo: PREENCHER (`G = Gz_lin` ou `G = Gz_apx`) e justificativa. Observação: com `Gz_lin` (duplo integrador puro) não há limite natural de ganho, e é o polo do motor e o atraso, presentes só em `Gz_apx`, que limitam o ganho máximo na etapa 3.
