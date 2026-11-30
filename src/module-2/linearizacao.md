@@ -37,18 +37,6 @@ A entrada em newtons (e não no comando dos motores) evita a conversão de unida
 
 O modelo completo (`parrotMinidroneCompetition`) inclui o controlador de voo e o processamento de imagem da câmera. Ao tentar linearizá-lo, o MATLAB parou com o erro de que a Jacobiana do bloco `PARROT Image Conversion` excede o máximo de 2147483647 elementos em memória. Além disso, o `findop` recusa o modelo completo enquanto a opção *Treat each discrete rate as a separate task* está ligada. Por isso linearizamos apenas o `nonlinearAirframe`, que é a planta. O controlador será o compensador projetado pelo grupo.
 
-## Resultados
-
-Preencher com a saída da execução.
-
-| Item | Valor |
-|---|---|
-| Sistema linearizado | PREENCHER (saídas, entradas, estados) |
-| Ganho equivalente `lim s²·G` | PREENCHER (esperado 15,8730 kg⁻¹) |
-| Polos de `Gz_lin` | PREENCHER (esperado: dois polos em 0) |
-| Zeros de `Gz_lin` | PREENCHER (esperado: nenhum) |
-| Ganho DC | infinito (dois integradores) |
-
 ## Comparação com `Gz_apx`
 
 Como a entrada entra depois dos motores e a saída é a posição real (antes do sensor), `Gz_lin` não contém o polo do motor nem o atraso do sensor. Espera-se, portanto:
