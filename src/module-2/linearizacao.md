@@ -7,7 +7,15 @@ Uso: `Gz_lin = etapa2_linear(Gz_apx);`
 
 A etapa 2 linearizou o modelo não linear do Simulink em torno do voo pairado e obteve a função de transferência `Gz_lin(s)` da altitude. Depois comparou `Gz_lin` com o modelo aproximado `Gz_apx` da etapa 1 (resposta ao degrau e Bode).
 
-Resultado: `Gz_lin(s) = PREENCHER (esperado: 1/(0.063 s^2) = 15.873/s^2)`
+Resultado medido: `Gz_lin(s) = 15.873/s^2`, exatamente o esperado de `1/(0.063 s^2)`.
+
+| Grandeza | Valor |
+|---|---|
+| Ganho equivalente `lim s²·G` | 15,8730 kg⁻¹ (`1/m` = 15,8730) |
+| Polos | 0, 0 (duplo integrador) |
+| Zeros | nenhum |
+| Ganho DC | `Inf` (dois integradores) |
+| Sistema linearizado | 3 saídas, 3 entradas, 6 estados |
 
 ## O que é linearizar e por que no voo pairado
 
@@ -45,7 +53,13 @@ Como a entrada entra depois dos motores e a saída é a posição real (antes do
 - **Polo do motor:** só em `Gz_apx` (−1/0,072 ≈ −13,9 rad/s). No Simulink o motor é instantâneo: o bloco `MotorsToW` só tem ganhos, saturação e raiz quadrada, sem nenhum estado de dinâmica.
 - **Atraso do sensor:** só em `Gz_apx` (Td = 5 ms, aproximado por Padé de ordem 2).
 
-As diferenças aparecem na resposta ao degrau e no Bode, principalmente em altas frequências (fase). Comentar aqui o que os gráficos mostraram: PREENCHER.
+As diferenças aparecem na resposta ao degrau e no Bode, principalmente em altas frequências (fase). O que os gráficos mostraram:
+
+**Degrau (0 a 0,5 s).** As duas sobem como parábola, confirmando o duplo integrador nas duas. A `Gz_lin` sobe mais rápido: em 0,5 s chega a ~1,98 m contra ~1,46 m da `Gz_apx`. A diferença é inteiramente o polo do motor e o atraso, que existem só no modelo aproximado. Não há diferença de ganho, só de atraso efetivo.
+
+**Bode.** As magnitudes são praticamente coincidentes na faixa de interesse, as duas com inclinação de −40 dB/dec, como esperado de `K/s²`. A diferença está na **fase**: a `Gz_lin` fica travada em −180° em toda a faixa, enquanto a `Gz_apx` começa a cair a partir de ~10 rad/s (polo do motor em 13,89 rad/s) e despenca acima de ~200 rad/s por causa do Padé.
+
+Essa perda de fase da `Gz_apx` é justamente o que limita o ganho utilizável, e é o objeto da etapa 3. Como a `Gz_lin` não a tem, o grupo adotou `Gz_apx` como planta de projeto.
 
 ## Verificação complementar do equilíbrio (comando → força)
 
