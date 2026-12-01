@@ -40,7 +40,11 @@ Em malha fechada, o zero do avanço (em −2) aparece como zero da função de t
 
 Dois fatos que explicam isso: (a) a planta tem dois integradores, então a integral do erro ao degrau é zero (∫e dt = 0) e a resposta em malha fechada **precisa** passar de 1 em algum instante; (b) o prefiltro rompe essa restrição por não estar dentro da malha de realimentação.
 
-**Consequência:** sem o prefiltro, nenhum dos dois projetos cumpre Mp ≤ 10%. O prefiltro muda a estrutura em relação ao `feedback(C*G,1)` do esqueleto do `main.m`, e essa decisão precisa ser confirmada com o professor. PREENCHER (resposta do professor).
+**Consequência:** sem o prefiltro, nenhum dos dois projetos cumpre Mp ≤ 10%.
+
+**Decisão do grupo: usar o prefiltro.** O `main.m` monta a estrutura `r → F → (+) → C → G → y`, com realimentação unitária, e a etapa 5 mede o sobressinal sobre `F·feedback(C·G,1)`.
+
+**Ponto a confirmar com o professor antes da apresentação.** O enunciado pede Mp ≤ 10% para um degrau unitário na referência, sem especificar se a estrutura pode ter um elemento fora da malha. Se ele exigir a malha de realimentação unitária pura, o sobressinal medido passa a ser 35,8% (modo robusto) e o projeto não atende. Nesse caso o caminho é reprojetar com o polo dominante mais amortecido, ou cancelar o zero com um atraso dentro da malha, em vez do prefiltro.
 
 ### Por que não há PI
 
@@ -100,7 +104,9 @@ ess  = abs(1 - dcgain(T));
 
 Sem o `F`, o sobressinal medido sai ≈ 36% a 39%, e o projeto parece reprovado. Esse resultado sem prefiltro é esperado, não é erro de implementação.
 
-**2. Kmax.** A planta é **condicionalmente estável**: com dois integradores, a malha fica instável com ganho baixo demais e com ganho alto demais. O Kmax é o limite superior da faixa estável. Uma forma de calcular, com varredura:
+**2. Kmax.** A malha compensada **não é condicionalmente estável**. Varrendo o ganho de 1e-10 a 1e3, existe uma **faixa única e contínua**: a malha já é estável com ganho arbitrariamente pequeno e só perde estabilidade no limite superior. Com `k = 1e-8` os polos que saem da origem estão em `-2,10e-08 ± 3,21e-04j`, ou seja, já no semiplano esquerdo — o zero do avanço em −2 puxa esses ramos para a esquerda logo de saída. Não existe Kmin.
+
+O Kmax é, portanto, só o limite superior. Uma forma de calcular, com varredura:
 
 ```matlab
 L = C*G;  K0 = C.Numerator{1}(1);          % ganho projetado
@@ -112,7 +118,16 @@ fprintf('Estavel para K entre %.2f e %.2f (projetado: %.2f)\n', ...
     K0*min(mult(est)), K0*max(mult(est)), K0);
 ```
 
-Refinar com `allmargin(L)`. Confirmar que a faixa estável é contínua (dois pontos de mudança em `est`). Resultado: Kmax = PREENCHER (por modo).
+Refinar com `allmargin(L)`. Resultados medidos:
+
+| Modo | Kmax (multiplicador) | Margem | Ganho de C projetado → máximo | Faixas estáveis |
+|---|---:|---:|---|---:|
+| `'robusto'` | 9,60× | 19,6 dB | 22,70 → 217,9 | 1 (contínua) |
+| `'vertice'` | 10,37× | 20,3 dB | 9,43 → 97,8 | 1 (contínua) |
+
+O `allmargin` do modo robusto devolve `GainMargin = [9,6007 774148]`. **Só a primeira é física**; a segunda é artefato numérico dos polos de Padé em ~600 rad/s e deve ser descartada.
+
+O cálculo está implementado na etapa 5, que retorna `Kmax` como segunda saída.
 
 **3. Comparação com a simulação não linear.** Informações medidas na etapa 2, úteis para ligar o controlador ao airframe:
 
