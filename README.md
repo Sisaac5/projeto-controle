@@ -80,9 +80,17 @@ O script principal usa a planta aproximada para o projeto do compensador e a pla
 
 ## Organização do repositório
 
-- `executar_projeto.m` integra as cinco etapas.
-- `src/module-1/` a `src/module-5/` contêm as funções de cada etapa.
-- `results/` recebe o gráfico, as métricas e as séries temporais após o ensaio.
+- `main.m` integra as cinco etapas em uma única execução.
+- `src/module-1/` a `src/module-5/` contêm as funções e a documentação de cada etapa.
+- `results/` recebe o gráfico, as métricas e as séries temporais após o ensaio. É gerada a cada execução e está no `.gitignore`.
+
+### Planta de projeto
+
+O grupo adotou **`G = Gz_apx`**. A `Gz_lin` obtida na etapa 2 é um duplo integrador puro (`15.873/s²`): a linearização usa a força como entrada e a posição real como saída, então não contém o polo do motor nem o atraso do sensor. Com ela, a análise de limite de ganho exigida pelo enunciado ficaria sem objeto. A `Gz_lin` continua sendo calculada e entra na etapa 5 como segunda previsão linear, com o atraso reintroduzido por Padé.
+
+### Estrutura de controle
+
+`r → F → (+) → C → G → y`, com realimentação unitária. O prefiltro `F` fica fora da malha e cancela, na transferência da referência, o zero que o avanço de fase introduz. Sem ele o sobressinal fica em torno de 36%.
 
 ## Como executar
 
@@ -107,7 +115,13 @@ A função retorna a planta aproximada com Padé de segunda ordem e os três par
 
 ### Executar as cinco etapas
 
-Abra a cópia de referência do projeto Parrot no MATLAB usando `parrotMinidroneCompetitionStart`, selecione o Mambo e o ambiente constante em ar parado. Com o projeto inicializado, execute `executar_projeto.m` pelo botão **Run** do editor. O script localiza os módulos e a pasta de resultados a partir do seu próprio caminho.
+Execute `main.m` pelo botão **Run** do editor. O script localiza os módulos e a pasta de resultados a partir do seu próprio caminho, e cuida sozinho do projeto Parrot.
+
+> **Sobre o projeto Parrot.** `parrotMinidroneCompetitionStart` cria uma **cópia nova e completa** do projeto a cada chamada, acumulando pastas de centenas de MB. Por isso o `main.m` procura primeiro uma cópia já existente (em `~/MATLAB/Projects/examples/parrotMinidroneCompetition*`) e a abre com `openProject`. Só recorre ao `parrotMinidroneCompetitionStart` quando nenhuma cópia é encontrada. Se o projeto já estiver aberto, nada é feito.
+
+Ao final, o script abre o **Control System Designer** (`rltool`) já carregado com a planta, o compensador e o prefiltro, na vista do lugar das raízes, para a verificação interativa pedida no enunciado. Em execução sem interface gráfica (`matlab -batch`), essa etapa é pulada e o comando equivalente é impresso.
+
+Note que abrir o projeto Parrot **muda o diretório de trabalho** do MATLAB. Qualquer arquivo salvo depois disso com caminho relativo vai parar na pasta do projeto.
 
 O ensaio usa o modo `robusto` da etapa 4, aplica um degrau de +1 m após 0,5 s de hover e acompanha a resposta por 8 s. Um modelo temporário conecta o ambiente do projeto à referência `nonlinearAirframe`, distribui o empuxo entre os quatro motores e aplica os limites de comando de `Vehicle.Motor`. A realimentação usa a altitude incremental extraída de `-X_ned(3)`, com o atraso de uma amostra de 5 ms identificado para o sonar. O ensaio representa o movimento vertical em voo nivelado e usa a dinâmica de motor própria do airframe.
 

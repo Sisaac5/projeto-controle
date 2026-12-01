@@ -1,0 +1,11 @@
+# Resultados gerados a cada execucao do main.m
+results/
+
+# Logs e diagnosticos locais
+*.log
+
+# Arquivos temporarios do MATLAB e do Simulink
+*.asv
+*.autosave
+*.slxc
+slprj/
