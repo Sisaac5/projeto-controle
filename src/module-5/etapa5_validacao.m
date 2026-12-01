@@ -1,4 +1,4 @@
-function metricas = etapa5_validacao(Gapx, Glin, C, F, Kz, Td, pasta)
+function [metricas, Kmax] = etapa5_validacao(Gapx, Glin, C, F, Kz, Td, pasta)
 % Ensaio vertical em hover, com quatro rotores simetricos e ar parado.
     topo = 'parrotMinidroneCompetition';
     planta = 'nonlinearAirframe';
@@ -60,8 +60,12 @@ function metricas = etapa5_validacao(Gapx, Glin, C, F, Kz, Td, pasta)
     bloco('simulink/Discontinuities/Saturation','Limites','LowerLimit', ...
         num2str(motor.minLimit),'UpperLimit',num2str(motor.maxLimit));
     ligar('Comando/1','Limites/1');
-    bloco('simulink/Math Operations/Gain','Sentidos','Gain','[1;-1;1;-1]', ...
-        'Multiplication','Matrix(K*u)');
+    % A porta de motores do airframe espera um vetor LINHA [1x4]. Um ganho
+    % coluna com Matrix(K*u) produz [4x1] e o modelo nao compila; com ganho
+    % linha, Matrix(K*u) tambem falha porque a entrada e escalar. O
+    % element-wise difunde o escalar sobre a linha e devolve [1x4].
+    bloco('simulink/Math Operations/Gain','Sentidos','Gain','[1 -1 1 -1]', ...
+        'Multiplication','Element-wise(K.*u)');
     ligar('Limites/1','Sentidos/1');
     tipo = get_param(motores,'OutDataTypeStr');
     if startsWith(tipo,'Inherit')
@@ -110,6 +114,38 @@ function metricas = etapa5_validacao(Gapx, Glin, C, F, Kz, Td, pasta)
     saturado = u<motor.minLimit | u>motor.maxLimit;
     fprintf('Comando por rotor antes dos limites: %.2f a %.2f. Saturacao em %.2f%% das amostras.\n', ...
         min(u),max(u),100*mean(saturado));
+
+    %% Polos de malha fechada e ganho maximo antes da instabilidade
+    % Itens exigidos pelo enunciado: "os polos de malha fechada" e "o ganho
+    % maximo antes da instabilidade".
+    L = C*Gapx;
+    p_mf = pole(feedback(L,1));
+    fprintf('\nPolos de malha fechada de feedback(C*G, 1):\n');
+    for k = 1:numel(p_mf)
+        fprintf('  p%d = %12.4f %+12.4fj\n', k, real(p_mf(k)), imag(p_mf(k)));
+    end
+
+    % Varredura de um multiplicador sobre o ganho ja projetado. A faixa
+    % comeca bem abaixo de 1 para verificar se existe limite inferior, ou
+    % seja, se a malha e condicionalmente estavel.
+    mult = logspace(-8, 3, 6000);
+    est  = false(size(mult));
+    for i = 1:numel(mult)
+        est(i) = all(real(pole(feedback(mult(i)*L,1))) < 0);
+    end
+    Kmax   = mult(find(est,1,'last'));
+    faixas = nnz(diff([false est false]) == 1);
+    K0     = C.Numerator{1}(1);          % ganho embutido no compensador
+    fprintf('\nGanho maximo antes da instabilidade:\n');
+    fprintf('  multiplicador  : %.4g x o projetado  (%.1f dB de margem)\n', ...
+        Kmax, 20*log10(Kmax));
+    fprintf('  ganho de C     : projetado %.4f, maximo %.4f\n', K0, K0*Kmax);
+    fprintf('  faixas estaveis: %d regiao(oes) continua(s), de %.1e ate %.4g\n', ...
+        faixas, mult(find(est,1,'first')), Kmax);
+    if faixas == 1 && est(1)
+        fprintf(['  a malha e estavel desde o menor ganho varrido: nao ha\n' ...
+                 '  limite inferior, logo nao e condicionalmente estavel.\n']);
+    end
     fig = figure('Name','Etapa 5 - Validacao nao linear');
     plot(t,respostas,'LineWidth',1.5); grid on; hold on;
     yline(1,'k--'); xlabel('Tempo desde o degrau (s)'); ylabel('Incremento de altitude medida (m)');
