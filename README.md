@@ -64,36 +64,25 @@ $$
 
 O atraso puro é representado computacionalmente por uma aproximação de Padé de segunda ordem, permitindo a aplicação do método do lugar das raízes.
 
-A documentação detalhada da identificação dos parâmetros, incluindo equações, metodologia experimental, resultados e referências, está disponível em [Identificação dos parâmetros](docs/identificacao_parametros.md).
+A documentação detalhada da identificação dos parâmetros, incluindo equações, metodologia experimental, resultados e referências, está disponível em [Identificação dos parâmetros](src/module-1/identificacao_parametros.md).
 
 ## Etapas de desenvolvimento
 
 | Etapa | Descrição | Situação |
 | --- | --- | --- |
 | 1 | Modelagem matemática, identificação dos parâmetros e verificações da planta aproximada | Concluída |
-| 2 | Linearização do modelo não linear em torno do hover | Pendente de integração |
-| 3 | Análise comparativa das plantas, LGR não compensado e região de projeto | Pendente |
-| 4 | Projeto do compensador, análise de estabilidade e desempenho em malha fechada | Pendente |
-| 5 | Validação não linear e integração de todas as etapas em um único script | Pendente |
+| 2 | Linearização do modelo não linear em torno do hover | Integrada ao script principal |
+| 3 | Análise comparativa das plantas, LGR não compensado e região de projeto | Integrada ao script principal |
+| 4 | Projeto do compensador, análise de estabilidade e desempenho em malha fechada | Integrada ao script principal |
+| 5 | Validação não linear e integração de todas as etapas em um único script | Implementada, ensaio no Simulink pendente de verificação |
 
-Até o momento, a implementação da planta aproximada foi verificada por meio de seus polos e zeros, estabilidade em malha aberta, resposta ao degrau e comparação em frequência entre o atraso puro e a aproximação de Padé. A fidelidade da planta em relação ao modelo linearizado e ao não linear ainda precisa ser verificada.
+O script principal usa a planta aproximada para o projeto do compensador e a planta linearizada para uma segunda previsão. A etapa 5 compara ambas com o modelo não linear do Parrot Mambo.
 
 ## Organização do repositório
 
-Estrutura sugerida para a integração das etapas:
-
-```text
-.
-├── README.md
-├── src/
-│   ├── etapa1_modelo.m
-│   └── ...                     # Demais etapas e script principal
-├── docs/
-│   ├── identificacao_parametros.md
-│   └── images/                 # Evidências e gráficos da identificação
-├── experiments/                # Modelos e scripts dos experimentos
-└── results/                    # Resultados gráficos e quantitativos
-```
+- `executar_projeto.m` integra as cinco etapas.
+- `src/module-1/` a `src/module-5/` contêm as funções de cada etapa.
+- `results/` recebe o gráfico, as métricas e as séries temporais após o ensaio.
 
 ## Como executar
 
@@ -107,16 +96,22 @@ Estrutura sugerida para a integração das etapas:
 
 ### Executar a etapa de modelagem
 
-Com o diretório do repositório aberto no MATLAB e o arquivo `etapa1_modelo.m` na pasta `src/`, execute:
+Com o diretório do repositório aberto no MATLAB e o arquivo `etapa1_modelo.m` na pasta `src/module-1/`, execute:
 
 ```matlab
-addpath('src');
+addpath('src/module-1');
 [Gz_apx, Kz, tau_m, Td] = etapa1_modelo();
 ```
 
 A função retorna a planta aproximada com Padé de segunda ordem e os três parâmetros identificados. A execução da etapa de modelagem não depende de executar o modelo completo do drone.
 
-A execução única do projeto completo será disponibilizada após a integração das demais etapas.
+### Executar as cinco etapas
+
+Abra a cópia de referência do projeto Parrot no MATLAB usando `parrotMinidroneCompetitionStart`, selecione o Mambo e o ambiente constante em ar parado. Com o projeto inicializado, execute `executar_projeto.m` pelo botão **Run** do editor. O script localiza os módulos e a pasta de resultados a partir do seu próprio caminho.
+
+O ensaio usa o modo `robusto` da etapa 4, aplica um degrau de +1 m após 0,5 s de hover e acompanha a resposta por 8 s. Um modelo temporário conecta o ambiente do projeto à referência `nonlinearAirframe`, distribui o empuxo entre os quatro motores e aplica os limites de comando de `Vehicle.Motor`. A realimentação usa a altitude incremental extraída de `-X_ned(3)`, com o atraso de uma amostra de 5 ms identificado para o sonar. O ensaio representa o movimento vertical em voo nivelado e usa a dinâmica de motor própria do airframe.
+
+O gráfico `results/etapa5_altitude.png` compara as três respostas de altitude medida. A previsão linearizada inclui o atraso de medição em Padé e o motor instantâneo do airframe. A previsão aproximada inclui também o polo de 72 ms. O arquivo `etapa5_series.csv` registra a altitude real e a medida no ensaio, as previsões e a ocorrência de saturação. Em `etapa5_metricas.csv`, a aprovação requer sobressinal de até 10%, entrada definitiva na faixa de ±2% até 2 s dentro do horizonte simulado e erro absoluto inferior a 1 mm durante todo o último segundo. Esse último critério estima o erro estacionário em uma janela finita. Os resultados numéricos do modelo não linear dependem da execução no MATLAB/Simulink.
 
 ## Limitações do modelo
 
