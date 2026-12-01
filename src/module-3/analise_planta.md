@@ -86,7 +86,15 @@ Como nenhum $K$ resolve, é preciso **acrescentar zeros** que puxem os ramos par
 
 $$\angle C(s_d) + \angle G(s_d) = -180° \quad\Longrightarrow\quad \angle C(s_d) = -180° - 93{,}81° \equiv +86{,}19°$$
 
-**Atenção para a Pessoa 4:** 86° é mais do que uma única rede de avanço entrega na prática. Um avanço de fase tem $\phi_{max} = \arcsin\frac{\alpha-1}{\alpha+1}$, e passar de ~60–65° exige um $\alpha$ tão grande que o ganho em alta frequência fica impraticável. O caminho é **duas redes de avanço em cascata** (~43° cada). E como o PI acrescenta fase **negativa**, a necessidade real passa de 86°: o PI deve ser posicionado com o zero bem próximo do polo na origem, para que sua contribuição angular em $s_d$ seja pequena.
+**Atenção para a Pessoa 4:** uma **única** rede de avanço entrega esses 86°. Basta colocar o zero em $-\sigma = -2$, exatamente abaixo de $s_d$: ele contribui 90°, e o polo, bem à esquerda, subtrai pouco. Foi o que a etapa 4 fez:
+
+$$\angle C(s_d) = \underbrace{\angle(s_d+2)}_{+90{,}00°} - \underbrace{\angle(s_d+42{,}94)}_{+3{,}81°} = +86{,}19°$$
+
+> **Cuidado com a fórmula errada.** É tentador usar $\phi_{max} = \arcsin\frac{\alpha-1}{\alpha+1}$ para concluir que uma rede de avanço não passa de ~65°. Essa fórmula dá o **pico da fase sobre o eixo $j\omega$**, na resposta em frequência — com $\alpha = 21{,}5$ ela dá 65,6°, em $\omega = 9{,}27$ rad/s. O projeto por LGR é outra conta: a contribuição angular num **ponto complexo** $s_d$ fora do eixo. Ali o zero sozinho pode passar de 90° se for colocado à esquerda de $\operatorname{Re}(s_d)$ — com o zero em $-0{,}5$, por exemplo, ele contribui 118,8°. O limite de 65° não se aplica aqui.
+
+O custo real de um avanço agressivo não é o ângulo, e sim $\alpha = p/z$: quanto maior, mais a rede amplifica ruído em alta frequência. Aqui $\alpha = 21{,}5$ no modo vértice e 35 no robusto.
+
+Sobre o PI: ele acrescenta fase **negativa** em $s_d$, então aumentaria a necessidade de avanço. Neste projeto ele acabou não sendo usado — a planta é tipo 2 e o erro ao degrau já é nulo sem integrador adicional.
 
 ## 3. Como $\tau_m$ e $T_d$ limitam o ganho
 
@@ -122,7 +130,11 @@ Pelo `module-2/linearizacao.md`, a `Gz_lin` é um duplo integrador **puro** ($\a
 - a análise do item 3 deste documento **fica sem efeito** — não há $\tau_m$ nem $T_d$ para limitar coisa alguma;
 - o enunciado pede explicitamente a análise da defasagem do atuador e do atraso do sensor.
 
-**Recomendação: usar `Gz_apx` como planta de projeto**, ou `Gz_lin * G_motor * pade(...)`. O script trata os dois casos — detecta o duplo integrador puro e emite `etapa3_planta:PlantaIdeal` avisando — mas a entrega fica incompleta em relação ao enunciado com a planta ideal.
+**Decisão do grupo: `G = Gz_apx`.** É o que o `main.m` usa, tanto na etapa 3 quanto no projeto do compensador da etapa 4. A `Gz_lin` continua sendo calculada e entra na etapa 5 como segunda previsão linear, com o atraso reintroduzido por Padé.
+
+A linearização confirmou numericamente a razão da escolha: `Gz_lin = 15.873/s²`, com ganho `lim s²·G = 15,8730` igual a `1/m`, dois polos na origem e nenhum zero — duplo integrador puro.
+
+O script trata os dois casos de qualquer forma: detecta o duplo integrador puro e emite `etapa3_planta:PlantaIdeal` avisando que a análise de limite de ganho fica sem efeito.
 
 ## 6. Limitações
 
